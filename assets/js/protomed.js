@@ -217,6 +217,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  /* "See More": opens the remaining cards of the list on the same page, "See Less" closes them again */
+  document.querySelectorAll("[data-more]").forEach(function (btn) {
+    var list = document.getElementById(btn.getAttribute("aria-controls")), label = btn.querySelector("span");
+    if (!list) return;
+    btn.addEventListener("click", function () {
+      var open = !list.classList.contains("is-open");
+      var ref = open ? list : btn, y = ref.getBoundingClientRect().top;   /* what must not jump on screen */
+      list.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      label.textContent = open ? "See Less" : "See More";
+      if (open) list.querySelectorAll(".pm-reveal").forEach(function (el) { el.classList.add("is-in"); });
+      window.scrollBy({ top: ref.getBoundingClientRect().top - y, behavior: "instant" });
+    });
+  });
+
   if (!("IntersectionObserver" in window)) {
     document.querySelectorAll(".pm-reveal").forEach(function (el) { el.classList.add("is-in"); });
     return;
@@ -258,7 +273,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }, { threshold: 0.6 });
   document.querySelectorAll("[data-count]").forEach(function (el) { co.observe(el); });
 
-  /* States globe: scrolling turns a 3D dot globe from the Atlantic to the US and zooms in. Then requests run between
+  /* States globe: scrolling turns a 3D dot globe to the US and zooms in. From the moment the visitor arrives, requests run between
      Augusta, GA and the states: a claim comes in (light streak), the payment goes back out (gold streak) and the state lights up.
      Paused off-screen. Reduced motion: the final view, drawn once, no traffic. */
   (function () {   /* own scope: keeps canvas/size variables apart from the other scenes */
@@ -335,6 +350,12 @@ document.addEventListener("DOMContentLoaded", function () {
       return 1;
     }
 
+    /* the visitor has arrived once 40% of the globe is on screen: the state-by-state pointing starts here, not at the end of the scroll */
+    function arrived() {
+      var s = stage.getBoundingClientRect();
+      return Math.min(s.bottom, window.innerHeight) - Math.max(s.top, headerH) > s.height * 0.4;
+    }
+
     /* camera for this frame */
     var cam = { cl: 1, sl: 0, cp: 1, sp: 0, R: 100, cx: 0, cy: 0 };
     var P = [0, 0, 0];                               /* projected: screen x, screen y, depth (>0 = facing us) */
@@ -364,6 +385,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var tw = ctx.measureText(text).width, pw = tw + 24, ph = 28, gap = 12;
       var lx = side === "l" ? x - gap - pw : side === "r" ? x + gap : x - pw / 2;
       var ly = side === "t" ? y - gap - ph : side === "b" ? y + gap : y - ph / 2;
+      lx = Math.max(4, Math.min(W - pw - 4, lx));          /* a label never runs off the edge of the screen */
       ctx.globalAlpha = a;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(lx, ly, pw, ph, 14); else ctx.rect(lx, ly, pw, ph);
@@ -377,7 +399,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /* traffic */
     var SEG = 0.07, SPEED = 0.00022;                 /* streak length (radians), travel speed (radians/ms) */
-    var live = [], queue = [], rings = [], burstT = null, gvisible = false, trafficOn = false;
+    var live = [], queue = [], rings = [], burstT = null, gvisible = false, trafficOn = false, opened = false;
+    var OPENING = ["florida", "new-york", "texas", "pennsylvania", "illinois"];   /* lit one by one on arrival */
     function send(a, b, out, si, delay) {
       var dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       var ang = Math.acos(Math.max(-1, Math.min(1, dot)));
@@ -414,6 +437,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     function burst() {
       if (!gvisible || !trafficOn) { burstT = null; return; }
+      if (!opened) {                                   /* first: gold lines leave Augusta straight away, one state after the other */
+        opened = true;
+        OPENING.forEach(function (slug, i) { send(HQ, ST[bySlug[slug]].a, true, bySlug[slug], i * 650); });
+        burstT = setTimeout(burst, OPENING.length * 650);
+        return;
+      }
       /* weighted pick of 2–4 states per wave; long routes (California) and the far states are picked less often */
       var pool = ST.map(function (s, i) { return { i: i, k: Math.pow(Math.random(), 1 / s.w) }; })
                    .sort(function (x, y) { return y.k - x.k; });
@@ -463,12 +492,13 @@ document.addEventListener("DOMContentLoaded", function () {
     function draw(now) {
       var p = progress();
       var pr = ease(clamp(p / 0.5)), pz = ease(clamp((p - 0.3) / 0.4));
-      var rise = clamp((p - 0.25) / 0.35), tagA = clamp((p - 0.55) / 0.15);
-      trafficOn = p > 0.55 && !reduce;
-      if (trafficOn && gvisible && !burstT) burstT = setTimeout(burst, 300);
+      var rise = clamp((p - 0.25) / 0.35), tagA = clamp((p - 0.7) / 0.08);   /* names: only once the map is fully open (the zoom ends at 0.7) */
+      trafficOn = !reduce && arrived();
+      if (trafficOn && gvisible && !burstT) burstT = setTimeout(burst, 60);
 
-      var lon = lerp(18, -95.5, pr) + (reduce ? 0 : Math.sin(now / 5200) * 1.4 * pz);
-      var lat = lerp(14, 36.5, pr);
+      var lon = lerp(-48, -95.5, pr)                     /* starts with the US already in view, so the pointing is visible on arrival */
+               + (reduce ? 0 : Math.sin(now / 5200) * 1.4 * pz);
+      var lat = lerp(18, 36.5, pr);
       cam.cl = Math.cos(lon * RAD); cam.sl = Math.sin(lon * RAD);
       cam.cp = Math.cos(lat * RAD); cam.sp = Math.sin(lat * RAD);
       var base = Math.min(W, H) * (scrub ? 0.44 : 0.43);
@@ -581,21 +611,22 @@ document.addEventListener("DOMContentLoaded", function () {
     new IntersectionObserver(function (en) {
       gvisible = en[0].isIntersecting;
       if (gvisible) { if (reduce) draw(performance.now()); else kick(); }
-      else { clearTimeout(burstT); burstT = null; }
+      else { clearTimeout(burstT); burstT = null; opened = false; }   /* left the section: the opening plays again next time */
     }, { rootMargin: "120px 0px" }).observe(gw);
   }
 
   
   })();
 /* Process: three linked columns. Clicking a step (or arrow keys in the list) shows it; while the section is on screen
-     the steps advance by themselves (a gold line fills under the active step), pausing on hover or keyboard focus. */
+     the steps advance by themselves. The gold bar between the arrows fills up, and the next step opens when it is full;
+     it waits while the pointer rests on the step text or the keyboard is inside the section. */
   var flow = document.querySelector("[data-flow]");
   if (flow) {
     var fTabs = Array.prototype.slice.call(flow.querySelectorAll(".pm-flow__tab"));
     var fPanels = Array.prototype.slice.call(flow.querySelectorAll(".pm-flow__panel"));
     var fIcons = Array.prototype.slice.call(flow.querySelectorAll(".pm-flow__icons svg"));
     var fVis = flow.querySelector(".pm-flow__visual"), fBig = flow.querySelector(".pm-flow__big > span"), fNum = flow.querySelector("[data-flow-n]");
-    var DWELL = 6000, fCur = 0, fTimer = null, fSeen = false, fHold = false;
+    var DWELL = 6000, fCur = 0, fSeen = false, fHover = false, fKeys = false, fDots = [];
     flow.style.setProperty("--dwell", DWELL + "ms");
     function fShow(i, focus) {
       fCur = (i + fTabs.length) % fTabs.length;
@@ -608,15 +639,15 @@ document.addEventListener("DOMContentLoaded", function () {
       fNum.textContent = fCur + 1;
       if (fSegs) fSegs.forEach(function (sg, k) { sg.classList.toggle("is-done", k <= fCur); sg.classList.toggle("is-now", k === fCur); });
       fVis.classList.remove("is-beat"); void fVis.offsetWidth; fVis.classList.add("is-beat");
+      fDots.forEach(function (d) { d.classList.remove("is-now"); d.removeAttribute("aria-current"); });
+      if (fDots.length) { void flow.offsetWidth; fDots[fCur].classList.add("is-now"); fDots[fCur].setAttribute("aria-current", "step"); }
       if (focus) fTabs[fCur].focus();
-      fSchedule();
+      fPlay();
     }
-    function fSchedule() {
-      clearTimeout(fTimer); fTimer = null;
-      var auto = fSeen && !fHold && !reduce;
+    /* the bar itself is the timer (its animationend opens the next step), so what it shows is always the real time left */
+    function fPlay() {
       flow.classList.toggle("is-auto", !reduce);
-      flow.classList.toggle("is-paused", !auto);
-      if (auto) fTimer = setTimeout(function () { fShow(fCur + 1); }, DWELL);
+      flow.classList.toggle("is-paused", reduce || !fSeen || fHover || fKeys);
     }
     fTabs.forEach(function (t, k) {
       t.addEventListener("click", function () { fShow(k); });
@@ -627,17 +658,19 @@ document.addEventListener("DOMContentLoaded", function () {
         else if (ev.key === "End") { ev.preventDefault(); fShow(fTabs.length - 1, true); }
       });
     });
-    /* pause while the pointer or keyboard focus is inside; leaving restarts the current step */
-    flow.addEventListener("mouseenter", function () { fHold = true; fSchedule(); });
-    flow.addEventListener("mouseleave", function () { fHold = false; fShow(fCur); });
-    flow.addEventListener("focusin", function () { fHold = true; fSchedule(); });
-    flow.addEventListener("focusout", function (ev) { if (!flow.contains(ev.relatedTarget)) { fHold = false; fSchedule(); } });
+    /* wait while someone is reading (mouse on the step text) or using the keyboard here; then carry on from the same point */
+    fPanels.forEach(function (pn) {
+      pn.addEventListener("pointerenter", function (ev) { if (ev.pointerType === "mouse") { fHover = true; fPlay(); } });
+      pn.addEventListener("pointerleave", function () { fHover = false; fPlay(); });
+    });
+    flow.addEventListener("focusin", function (ev) { fKeys = ev.target.matches(":focus-visible"); fPlay(); });
+    flow.addEventListener("focusout", function (ev) { if (!flow.contains(ev.relatedTarget)) { fKeys = false; fPlay(); } });
     new IntersectionObserver(function (en) {
       var was = fSeen; fSeen = en[0].isIntersecting;
-      if (fSeen && !was) fShow(fCur); else fSchedule();
+      if (fSeen && !was) fShow(fCur); else fPlay();
     }, { threshold: 0.35 }).observe(flow);
     /* polish (decorative, added here so the markup stays simple): a segmented progress ring around the icon,
-       one segment per step, and Previous / Next arrow buttons under the step text */
+       one segment per step, and Previous / Next arrows with one dot per step between them (the open one is the filling bar) */
     var SVGNS = "http://www.w3.org/2000/svg", fRings = flow.querySelector(".pm-flow__rings"), fSegs = [];
     if (fRings) {
       var ring = document.createElementNS(SVGNS, "svg");
@@ -658,6 +691,9 @@ document.addEventListener("DOMContentLoaded", function () {
       nav.className = "pm-flow__nav";
       var arrow = '<svg class="pm-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
       nav.innerHTML = '<button type="button" class="pm-flow__step pm-flow__step--prev" aria-label="Previous step">' + arrow + '</button>' +
+                      '<span class="pm-flow__dots">' + fTabs.map(function (t, k) {
+                        return '<button type="button" class="pm-flow__dot" aria-label="Step ' + (k + 1) + ' of ' + fTabs.length + '"><i></i></button>';
+                      }).join("") + '</span>' +
                       '<button type="button" class="pm-flow__step" aria-label="Next step">' + arrow + '</button>';
       fPanelsBox.appendChild(nav);
       /* small screens: the arrows sit right under the visual card (before the step text); desktop: under the text */
@@ -669,7 +705,12 @@ document.addEventListener("DOMContentLoaded", function () {
       placeNav();
       if (mq.addEventListener) mq.addEventListener("change", placeNav); else if (mq.addListener) mq.addListener(placeNav);
       nav.children[0].addEventListener("click", function () { fShow(fCur - 1); });
-      nav.children[1].addEventListener("click", function () { fShow(fCur + 1); });
+      nav.children[2].addEventListener("click", function () { fShow(fCur + 1); });
+      fDots = Array.prototype.slice.call(nav.querySelectorAll(".pm-flow__dot"));
+      fDots.forEach(function (d, k) {
+        d.addEventListener("click", function () { fShow(k); });
+        d.addEventListener("animationend", function () { if (!reduce && k === fCur) fShow(fCur + 1); });
+      });
     }
     fShow(0);
   }

@@ -113,9 +113,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
 }
 .pm-micro span[aria-hidden] { color: var(--color-gold); }
 
-/* Split section header: title left, intro right (layout pattern) */
-.pm-head { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-8) var(--space-16); align-items: end; margin-bottom: var(--space-12); }
-.pm-head .pm-sub { justify-self: start; }
+/* Section header: heading first, description under it at full width (client request: no text beside the heading) */
+.pm-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-12); }
+.pm-head .pm-sub { justify-self: start; max-width: none; text-wrap: pretty; }   /* pretty: no single word left on the last line */
 .pm-head--stack { grid-template-columns: 1fr; gap: var(--space-4); }
 
 /* ---------- Buttons (ProtoMed button spec: 15px / 600 / radius-md) ---------- */
@@ -476,7 +476,6 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
    8. SPECIALTIES
    ===================================================================== */
 /* specialty tiles: tall cards, dark azure rises from the bottom on hover */
-.pm-specs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .pm-spec {
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-8);
@@ -658,11 +657,11 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 16px); }
   border-top: 1px solid var(--line-on-dark);
 }
 .pm-cta__inner { display: flex; flex-direction: column; align-items: center; }
-.pm-cta__title { font-size: clamp(32px, 3.8vw, 48px); font-weight: 700; line-height: 1.12; letter-spacing: var(--ls-display); color: var(--color-white); max-width: 18ch; text-wrap: balance; }
-.pm-cta__text { font-size: var(--fs-body-lg); color: rgba(255,255,255,0.75); margin-top: var(--space-5); max-width: 52ch; }
+.pm-cta__title { font-size: clamp(28px, 3.3vw, 42px); font-weight: 700; line-height: 1.16; letter-spacing: var(--ls-display); color: var(--color-white); text-wrap: balance; }   /* one or two lines on desktop, on every page */
+.pm-cta__text { font-size: var(--fs-body-lg); color: rgba(255,255,255,0.75); margin-top: var(--space-5); max-width: 960px; text-wrap: pretty; }
 .pm-cta__actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: var(--space-8); }
 .pm-cta .pm-btns { justify-content: center; }
-.pm-cta .pm-micro { color: rgba(255,255,255,0.6); justify-content: center; }
+.pm-cta .pm-micro { color: rgba(255,255,255,0.6); justify-content: center; max-width: 820px; text-wrap: balance; }
 .pm-cta .pm-micro a { color: var(--color-white); }
 
 /* =====================================================================
@@ -751,7 +750,6 @@ html.lenis, html.lenis body { height: auto; }
   .pm-burger { display: inline-flex; }
   .pm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pm-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pm-cred { grid-template-columns: 1fr; gap: var(--space-8); }
   .pm-hero__row { grid-template-columns: 1fr; }
   .pm-footer__grid { grid-template-columns: 1fr 1fr; }
@@ -797,7 +795,6 @@ html.lenis, html.lenis body { height: auto; }
 }
 @media (max-width: 520px) {
   .pm-stats { grid-template-columns: 1fr; }
-  .pm-specs { gap: var(--space-3); }
   .pm-spec { min-height: 160px; padding: var(--space-5); gap: var(--space-6); }
   .pm-spec__name { font-size: 17px; max-width: 100%; }
   .pm-spec__ico { width: 42px; height: 42px; }
@@ -868,8 +865,12 @@ html.lenis, html.lenis body { height: auto; }
 
 /* section helpers */
 .pm-head--center { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: var(--space-4); }
-.pm-head--center .pm-sub { max-width: 68ch; justify-self: center; margin-left: auto; margin-right: auto; text-align: center; }
+.pm-head--center .pm-sub { max-width: none; justify-self: center; margin-left: auto; margin-right: auto; text-align: center; }
 .pm-head .pm-sub + .pm-sub { margin-top: var(--space-3); }
+.pm-head--center .pm-eyebrow { margin-bottom: 0; }             /* the grid gap already spaces these */
+.pm-head--center .pm-sub + .pm-sub { margin-top: -4px; }
+.pm-block > .pm-prose { max-width: none; }                    /* text under a heading uses the full content width */
+.pm-block > .pm-prose p { text-wrap: pretty; }
 .pm-prose { max-width: 72ch; }
 .pm-prose p { font-size: 17px; line-height: 1.7; color: var(--color-deep-slate); }
 .pm-prose p + p { margin-top: var(--space-4); }
@@ -887,13 +888,14 @@ html.lenis, html.lenis body { height: auto; }
 .pm-card--plain h3 { min-height: 0; }
 .pm-card--plain p { margin-bottom: 0; }
 .pm-card p + p { margin-top: var(--space-3); }
-.pm-card .pm-checks { margin-top: var(--space-4); }
+.pm-card p:has(+ .pm-checks) { flex: none; margin-bottom: 0; }                               /* bullets follow the text closely ... */
+.pm-card .pm-checks { flex: 1; align-content: start; margin: var(--space-4) 0 var(--space-6); }  /* ... and any spare height goes above "Learn More" */
 .pm-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pm-checks li { position: relative; padding-left: 26px; font-size: 14.5px; color: var(--color-deep-slate); line-height: 1.5; }
 .pm-checks li::before { content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--color-azure-08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D527A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 10px no-repeat; }
 
 /* code cards (CPT / ICD-10 groups) */
-.pm-codes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+.pm-codes { list-style: none; margin: 0; padding: 0; }
 .pm-code { height: 100%; padding: var(--space-6); border-radius: var(--radius-lg); background: var(--color-white); border: 1px solid var(--color-mist-gray); box-shadow: var(--shadow-card); transition: transform var(--dur-slow) var(--ease-standard), box-shadow var(--dur-slow); }
 .pm-code:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover); }
 .pm-code__tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--color-dark-azure); color: var(--color-gold); font-size: 13px; font-weight: 700; letter-spacing: 0.02em; }
@@ -978,7 +980,7 @@ html.lenis, html.lenis body { height: auto; }
 .pm-region__head h3 { font-size: 24px; font-weight: 600; color: var(--color-dark-azure); }
 .pm-region__count { padding: 5px 12px; border-radius: var(--radius-pill); background: var(--color-azure-08); color: var(--color-azure); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .pm-region__head::after { content: ""; flex: 1; height: 1px; background: var(--color-mist-gray); }
-.pm-states { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+.pm-states { list-style: none; margin: 0; padding: 0; }
 .pm-state {   /* same card design as the home page (.pm-card) */
   position: relative; height: 100%; display: flex; flex-direction: column; padding: var(--space-8);
   border-radius: var(--radius-lg); background: var(--color-white); border: 1px solid var(--color-mist-gray);
@@ -1112,12 +1114,13 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes pm-reach-ping { 0% { transform: scale(0.6); opacity: 0.95; } 22% { transform: scale(3.2); opacity: 0; } 100% { opacity: 0; } }
 .pm-reach__map .hq { fill: var(--color-gold); stroke: var(--color-white); stroke-width: 3; }
 .pm-reach__map .hq-ring { fill: var(--color-gold); opacity: 0.45; transform-box: fill-box; transform-origin: center; animation: pm-ping 2.4s var(--ease-out) infinite; }
-.pm-reach__stats { list-style: none; margin: var(--space-6) 0 0; padding: var(--space-5) 0 0; border-top: 1px solid rgba(255,255,255,0.12); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.pm-reach__stats li { display: grid; gap: 4px; align-content: start; }
-.pm-reach__stats li + li { padding-left: var(--space-4); border-left: 1px solid rgba(255,255,255,0.12); }
-.pm-reach__stats b { font-size: 26px; font-weight: 800; line-height: 1; color: var(--color-white); }
-.pm-reach__stats span { font-size: 13px; line-height: 1.45; color: rgba(255,255,255,0.7); }
-@media (max-width: 520px) { .pm-reach__stats { grid-template-columns: 1fr; } .pm-reach__stats li + li { padding-left: 0; border-left: 0; } }
+/* the three figures as small cards under the story text */
+.pm-story-stats { list-style: none; margin: var(--space-8) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.pm-story-stats li { position: relative; display: grid; gap: 8px; align-content: start; padding: var(--space-5); background: var(--color-white); border: 1px solid #CFD9E2; border-radius: var(--radius-lg); }
+.pm-story-stats li::before { content: ""; position: absolute; left: -1px; top: -1px; width: 40px; height: 3px; background: var(--color-gold); border-radius: var(--radius-lg) 0 0 0; }
+.pm-story-stats b { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--color-dark-azure); }
+.pm-story-stats span { font-size: 14px; line-height: 1.45; color: var(--color-deep-slate); }
+@media (max-width: 520px) { .pm-story-stats { grid-template-columns: 1fr; } }
 
 @keyframes pm-ping { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3.2); opacity: 0; } }
 
@@ -1331,14 +1334,27 @@ html.lenis, html.lenis body { height: auto; }
 /* Process widget: no step-list card — two columns (visual + larger step text); steps change with Previous / Next,
    autoplay and the progress ring. The list stays in the HTML (tab semantics, no-JS fallback) but is hidden with JS. */
 .js .pm-flow__tabs { display: none; }
-.js .pm-flow__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-16); align-items: center; }
+.js .pm-flow__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-16); align-items: stretch; }
 .js .pm-flow__visual { min-height: 480px; }
-.js .pm-flow__panels { padding-top: 0; }
-.js .pm-flow__meta { font-size: 13px; margin-bottom: var(--space-5); }
+.js .pm-flow__panels { padding-top: 0; align-content: space-between; }   /* step label level with the top of the card, arrows level with its bottom */
+.js .pm-flow__meta { font-size: 13px; line-height: 1; margin-bottom: var(--space-5); }
 .js .pm-flow__panel h3 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.15; letter-spacing: -0.01em; margin-bottom: var(--space-5); }
 .js .pm-flow__panel p { font-size: clamp(17px, 1.35vw, 19px); line-height: 1.7; max-width: 52ch; }
 .js .pm-flow__nav { margin-top: var(--space-10); }
 .js .pm-flow__step { width: 54px; height: 54px; }
+/* between the arrows: one dot per step; the open step is a bar that fills with gold and opens the next step when full */
+.pm-flow__nav { align-items: center; }
+.pm-flow__dots { display: flex; align-items: center; }
+.pm-flow__dot { padding: 0 7px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
+.pm-flow__dot i { position: relative; display: block; width: 10px; height: 10px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.4); transition: width 500ms var(--ease-out), background-color 300ms; }
+.pm-flow__dot:hover i { background: rgba(255,255,255,0.7); }
+.pm-flow__dot.is-now i { width: 56px; background: rgba(255,255,255,0.22); }
+.pm-flow__dot i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-gold); transform: translateX(-101%); }
+.pm-flow__dot.is-now i::before { transform: none; }
+.pm-flow.is-auto .pm-flow__dot.is-now i::before { animation: pm-flow-bar var(--dwell, 6s) linear both; }
+.pm-flow.is-paused .pm-flow__dot.is-now i::before { animation-play-state: paused; }
+.pm-flow__dot:focus-visible { outline: 2px solid var(--color-gold); outline-offset: -6px; border-radius: 16px; }
+@keyframes pm-flow-bar { from { transform: translateX(-101%); } to { transform: none; } }
 @media (max-width: 1080px) {
   .js .pm-flow__grid { grid-template-columns: 1fr; gap: var(--space-8); }
   .js .pm-flow__visual { min-height: 360px; }
@@ -1358,8 +1374,9 @@ html.lenis, html.lenis body { height: auto; }
 /* inner-page heroes: centred text; the stethoscope stays on the right (.pm-hero__mark) */
 .pm-phero--center .pm-crumbs { justify-content: center; }
 .pm-phero--center .pm-phero__grid--solo { justify-items: center; text-align: center; }
-.pm-phero--center .pm-phero__grid--solo > div { max-width: 900px; margin: 0 auto; }
-.pm-phero--center .pm-phero__sub { margin-left: auto; margin-right: auto; }
+.pm-phero--center .pm-phero__grid--solo > div { margin: 0 auto; }
+.pm-phero--center .pm-phero__title { font-size: clamp(28px, min(3.6vw, 7.5vh), 46px); line-height: 1.12; max-width: none; }   /* one or two lines on desktop, on every page */
+.pm-phero--center .pm-phero__sub { max-width: 1000px; margin-left: auto; margin-right: auto; text-wrap: pretty; }
 .pm-phero--center .pm-btns, .pm-phero--center .pm-chips { justify-content: center; }
 /* About hero: the page icon a little more prominent */
 .pm-hero__mark--strong { opacity: 0.34; stroke-width: 0.9; filter: drop-shadow(0 0 28px rgba(200, 169, 81, 0.45)); }
@@ -1384,8 +1401,12 @@ html.lenis, html.lenis body { height: auto; }
 
 /* About › Our Story: map panel on the left, story text on the right (desktop); text first when stacked */
 @media (min-width: 1081px) {
-  #story .pm-split > div:first-child { order: 2; align-self: center; }
-  #story .pm-split > .pm-panel { order: 1; }
+  #story .pm-split { align-items: stretch; }
+  #story .pm-split > div:first-child { order: 2; display: flex; flex-direction: column; }   /* heading level with the top of the panel ... */
+  #story .pm-story-stats { margin-top: auto; }                                               /* ... figures level with its bottom */
+  #story .pm-prose { margin-bottom: var(--space-8); }
+  #story .pm-split > .pm-panel { order: 1; display: flex; flex-direction: column; }
+  #story .pm-reach__map { margin-top: auto; margin-bottom: auto; padding: var(--space-4) 0; }   /* map in the middle, "All 50 States" at the bottom */
 }
 /* short card sections (1-2 rows): background icon not sticky — fixed at the right, vertically centred in the section */
 .pm-bgmark--static .pm-bgmark__sticky { position: absolute; inset: 0; height: 100%; }
@@ -1489,3 +1510,66 @@ html.lenis, html.lenis body { height: auto; }
 .pm-globe.is-stack .pm-globe__cta p { font-size: 14px; margin-bottom: var(--space-3); }
 .pm-globe.is-stack .pm-globe__stage { flex: 1 1 auto; min-height: 180px; width: 100%; max-width: none; aspect-ratio: auto; margin: 0; }
 @media (max-height: 740px) { .pm-globe.is-stack .pm-globe__cta p { display: none; } .pm-globe.is-stack .pm-globe__cta { padding-top: 0; border-top: 0; } }
+
+/* Card rows: a last row that is not full (1, 2 or 3 cards) sits in the centre instead of on the left.
+   --cols = cards per row, --g = gap. The bento grid and the contact promises keep their own layout. */
+.pm-cards:not(.pm-bento, .pm-promises), .pm-specs, .pm-codes, .pm-states { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--g); }
+.pm-cards:not(.pm-bento, .pm-promises) > li, .pm-specs > li, .pm-codes > li, .pm-states > li { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--g)) / var(--cols) - 0.02px); min-width: 0; }
+.pm-cards { --cols: 3; --g: var(--space-6); }
+.pm-cards--2 { --cols: 2; }
+.pm-cards--4 { --cols: 4; }
+.pm-specs, .pm-codes, .pm-states { --cols: 4; --g: var(--space-4); }
+@media (max-width: 1166px) { .pm-codes, .pm-states { --cols: 3; } }
+@media (max-width: 1080px) { .pm-cards, .pm-specs { --cols: 2; } }
+@media (max-width: 890px) { .pm-codes, .pm-states { --cols: 2; } }
+@media (max-width: 600px) { .pm-cards, .pm-codes, .pm-states { --cols: 1; } .pm-specs { --g: var(--space-3); } }
+
+/* hero: short line under the main heading, and the small "Last updated" date under the buttons */
+.pm-phero__tagline { margin-top: var(--space-4); font-size: clamp(17px, 1.6vw, 22px); font-weight: 600; line-height: 1.4; color: var(--color-gold); text-wrap: balance; }
+.pm-phero__tagline + .pm-phero__sub { margin-top: var(--space-4); }
+.pm-phero__updated { margin-top: var(--space-5); font-size: 13px; line-height: 1.5; color: var(--color-steel-gray); }
+
+/* locations: a state with its own page is one large link (the link's ::before covers the card) */
+a.pm-state__tag { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+a.pm-state__tag::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+a.pm-state__tag .pm-icon { width: 16px; height: 16px; flex: none; transition: transform var(--dur-base) var(--ease-standard); }
+.pm-state:hover a.pm-state__tag .pm-icon { transform: translateX(4px); }
+.pm-state:has(a.pm-state__tag:focus-visible) { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+a.pm-state__tag:focus-visible { outline: 0; }
+
+/* state and city pages: centred label above the nearby links, and the "areas we serve" card */
+.pm-eyebrow.pm-eyebrow--center { display: block; width: auto; text-align: center; margin: 0 0 var(--space-5); }
+/* links inside sentences (state, city and service pages): visible without relying on colour alone */
+.pm-sub a, .pm-prose p a, .pm-card p a, .pm-faq__inner p a, .pm-flow__panel p a, .pm-areas p a { font-weight: 600; color: var(--color-azure); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(29, 82, 122, 0.4); transition: text-decoration-color var(--dur-base); }
+.pm-sub a:hover, .pm-prose p a:hover, .pm-card p a:hover, .pm-faq__inner p a:hover, .pm-areas p a:hover { text-decoration-color: var(--color-gold); }
+.pm-flow__panel p a, .pm-section--dark .pm-sub a { color: var(--color-gold); text-decoration-color: rgba(200, 169, 81, 0.5); }
+.pm-areas { max-width: 920px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: var(--space-6); align-items: start; padding: var(--space-8); border: 1px solid var(--color-mist-gray); border-radius: var(--radius-lg); background: var(--color-white); box-shadow: var(--shadow-card); }
+.pm-areas p { font-size: 16px; line-height: 1.7; color: var(--color-deep-slate); }
+.pm-areas p + p { margin-top: var(--space-3); }
+@media (max-width: 600px) { .pm-areas { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-6) var(--space-5); } }
+
+/* phones: long names fit inside the tiles; the process arrows + dots fit very small screens */
+@media (max-width: 480px) {
+  .pm-spec { padding: var(--space-4); }
+  .pm-spec__name { font-size: 15px; overflow-wrap: break-word; }
+}
+@media (max-width: 374px) {
+  .pm-specs { --cols: 1; }
+  .pm-spec { min-height: 0; }
+  .pm-spec__name { font-size: 17px; }
+  .js .pm-flow__nav { gap: 4px; }
+  .js .pm-flow__step { width: 46px; height: 46px; }
+  .pm-flow__dot { padding: 0 5px; }
+  .pm-flow__dot.is-now i { width: 40px; }
+}
+
+/* Services page: first three cards, "See More" opens the rest below (without JavaScript all cards show) */
+.pm-more { display: none; }
+.js .pm-more { display: flex; }
+.js .pm-cards--more:not(.is-open) > li:nth-child(n+4) { display: none; }
+.pm-cards--more.is-open > li:nth-child(n+4) { animation: pm-more-in 600ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+@keyframes pm-more-in { from { opacity: 0; transform: translateY(24px); } }
+.pm-more .pm-icon { transition: transform var(--dur-slow) var(--ease-standard); }
+.pm-more .pm-btn:hover .pm-icon { transform: translateY(2px); }
+.pm-more .pm-btn[aria-expanded="true"] .pm-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .pm-cards--more.is-open > li:nth-child(n+4) { animation: none; } }
