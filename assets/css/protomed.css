@@ -1101,6 +1101,10 @@ html.lenis, html.lenis body { height: auto; }
 .pm-select__opt.is-placeholder { display: none; }
 .pm-select__opt { white-space: nowrap; }
 @media (max-width: 520px) { .pm-select__opt { white-space: normal; } }
+@media (max-width: 600px) {   /* smallest phones: the form and its dropdown lists never get wider than the screen */
+  .pm-contact-grid, .pm-form, .pm-field { grid-template-columns: minmax(0, 1fr); }
+  .pm-select__panel { width: 100%; max-width: none; }
+}
 
 /* About › Our Story: "Nationwide Reach" panel with a dot map of all 50 states */
 .pm-reach { position: relative; overflow: hidden; padding: var(--space-8) var(--space-8) var(--space-6); }
